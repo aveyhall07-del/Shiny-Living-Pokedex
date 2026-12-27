@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Living Shiny Dex Tracker — #0001–#1025</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            dexbg: '#090d16',
+            dexcard: '#111827',
+            dexcard2: '#182235',
+            dexborder: '#24324c',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #090d16; }
+    ::-webkit-scrollbar-thumb { background: #263451; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3b4f7a; }
+
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    .shiny-shimmer::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(250, 204, 21, 0.16), transparent);
+      animation: shimmer 2.8s infinite;
+      pointer-events: none;
+    }
+    .sprite-img { transition: transform 0.18s ease; }
+    .dex-card:hover .sprite-img { transform: scale(1.06); }
+  </style>
+</head>
+<body class="bg-dexbg text-slate-100 font-sans min-h-screen flex flex-col selection:bg-amber-400/30 selection:text-amber-200">
+
+  <!-- Toast Container (Used ONLY for Milestones & System Backup actions, NEVER for toggling Shiny) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-dexbg/90 backdrop-blur-md border-b border-dexborder">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-rose-500 to-indigo-600 p-[2px] shadow-lg shrink-0">
+          <div class="w-full h-full rounded-[10px] bg-dexcard flex items-center justify-center">
+            <svg class="w-6 h-6 text-amber-300" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2l2.35 5.65L20 8.5l-4.2 3.85L17 18l-5-2.9L7 18l1.2-5.65L4 8.5l5.65-.85L12 2z"/>
+            </svg>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Living Shiny Dex Tracker</h1>
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/30">#0001–#1025</span>
+          </div>
+          <p class="text-xs text-slate-400 hidden sm:block">Track shinies, α Alpha forms, shiny locks, resets, duplicates, fails, games &amp; regional milestones</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button id="btn-export" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-dexcard2 hover:bg-slate-700 text-slate-200 border border-dexborder transition cursor-pointer">Export JSON</button>
+        <label for="import-file" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-dexcard2 hover:bg-slate-700 text-slate-200 border border-dexborder transition cursor-pointer">Import JSON</label>
+        <input id="import-file" type="file" accept="application/json" class="hidden" />
+        <button id="btn-reset-all" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-950/60 hover:bg-rose-900/70 text-rose-200 border border-rose-800/60 transition cursor-pointer">Reset Data</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-6">
+
+    <!-- 1. ACTIVE HUNT BANNER -->
+    <section id="active-hunt-banner" aria-label="Active Hunt Banner"
+      class="rounded-2xl border border-amber-400/35 bg-gradient-to-r from-dexcard via-dexcard2 to-slate-900 p-4 sm:p-5 shadow-xl shadow-black/30"></section>
+
+    <!-- 2. STATS DASHBOARD -->
+    <section aria-label="Statistics Dashboard" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+      <div class="rounded-xl bg-dexcard border border-dexborder p-3.5">
+        <div class="text-xs font-medium text-slate-400">Unique Shinies</div>
+        <div id="stat-unique" class="mt-1 text-2xl font-extrabold text-amber-300">0</div>
+        <div id="stat-unique-sub" class="text-[11px] text-slate-400 mt-0.5">0 / 1025 adjusted</div>
+      </div>
+      <div class="rounded-xl bg-dexcard border border-dexborder p-3.5">
+        <div class="text-xs font-medium text-slate-400">Alpha Forms (α)</div>
+        <div id="stat-alphas" class="mt-1 text-2xl font-extrabold text-amber-200">0</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">Marked as Alpha</div>
+      </div>
+      <div class="rounded-xl bg-dexcard border border-dexborder p-3.5">
+        <div class="text-xs font-medium text-slate-400">Regional Forms</div>
+        <div id="stat-regional-forms" class="mt-1 text-2xl font-extrabold text-sky-300">0</div>
+        <div id="stat-regional-forms-sub" class="text-[11px] text-slate-400 mt-0.5">0 / 58 collected</div>
+      </div>
+      <div class="rounded-xl bg-dexcard border border-dexborder p-3.5">
+        <div class="text-xs font-medium text-slate-400">Shiny Locked</div>
+        <div id="stat-locked" class="mt-1 text-2xl font-extrabold text-purple-300">0</div>
+        <div id="stat-locked-sub" class="text-[11px] text-slate-400 mt-0.5">Base Dex excluded</div>
+      </div>
+      <div class="rounded-xl bg-dexcard border border-dexborder p-3.5">
+        <div class="text-xs font-medium text-slate-400">Total Duplicates</div>
+        <div id="stat-dups" class="mt-1 text-2xl font-extrabold text-cyan-300">0</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">Extra shiny copies</div>
+      </div>
+      <div class="rounded-xl bg-dexcard border border-dexborder p-3.5">
+        <div class="text-xs font-medium text-slate-400">Total Resets</div>
+        <div id="stat-resets" class="mt-1 text-2xl font-extrabold text-emerald-300">0</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">Soft resets / encounters</div>
+      </div>
+      <div class="rounded-xl bg-dexcard border border-dexborder p-3.5">
+        <div class="text-xs font-medium text-slate-400">Total Fails</div>
+        <div id="stat-fails" class="mt-1 text-2xl font-extrabold text-rose-400">0</div>
+        <div class="text-[11px] text-slate-400 mt-0.5">Missed / KO'd shinies</div>
+      </div>
+    </section>
+
+    <!-- 3. OVERALL & REGIONAL PROGRESS BARS -->
+    <section aria-label="Progress Bars" class="rounded-2xl bg-dexcard border border-dexborder p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white">Dex Completion Progress</h2>
+          <p class="text-xs text-slate-400">Click any region box to filter. Pokémon with regional forms include a dropdown right on their card.</p>
+        </div>
+        <div id="overall-progress-label" class="text-sm font-bold text-amber-300">0 / 1025 (0.00%)</div>
+      </div>
+
+      <!-- Overall Bar (Base 1025 - Locked Base) -->
+      <div class="w-full h-3.5 rounded-full bg-slate-900 border border-dexborder overflow-hidden">
+        <div id="overall-progress-bar" class="h-full bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+      </div>
+
+      <!-- Region Boxes (9 Main Regions) -->
+      <div id="region-progress-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 pt-1"></div>
+    </section>
+
+    <!-- 4. MILESTONE REWARD SYSTEM -->
+    <section aria-label="Milestones and Rewards" class="rounded-2xl bg-dexcard border border-dexborder p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-base sm:text-lg font-bold text-white">Hunter Rank &amp; Milestones</h2>
+            <span id="hunter-rank-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">Rank: Novice Spark</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">Unlockable badges adjust automatically whenever you mark a Pokémon as shiny-locked.</p>
+        </div>
+        <div id="milestones-unlocked-count" class="text-xs font-semibold text-amber-300 bg-amber-400/10 border border-amber-400/25 px-3 py-1.5 rounded-lg">0 / 0 Unlocked</div>
+      </div>
+
+      <div>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Overall Dex Milestones</h3>
+        <div id="global-milestones-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+      <div>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Regional Completion Milestones (Locked-Adjusted)</h3>
+        <div id="regional-milestones-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
+      </div>
+    </section>
+
+    <!-- 5. SEARCH, FILTERS & PAGINATION CONTROLS -->
+    <section aria-label="Search and Filters" class="rounded-2xl bg-dexcard border border-dexborder p-4 sm:p-5 space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+        <div class="md:col-span-5 relative">
+          <input id="search-input" type="text" placeholder="Search name, dex # (e.g. 6, #0025), or type..."
+            class="w-full rounded-xl bg-slate-900 border border-dexborder focus:border-amber-400 focus:ring-2 focus:ring-amber-400/20 outline-none px-4 py-2.5 text-sm text-white placeholder-slate-500 transition" />
+          <button id="btn-clear-search" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-xs px-2 py-1 rounded-md bg-slate-800 text-slate-300 hover:text-white cursor-pointer">Clear</button>
+        </div>
+
+        <div class="md:col-span-3">
+          <select id="gen-filter" class="w-full rounded-xl bg-slate-900 border border-dexborder focus:border-amber-400 outline-none px-3.5 py-2.5 text-sm text-white cursor-pointer">
+            <option value="all">All Main Regions (1–1025)</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-2">
+          <select id="type-filter" class="w-full rounded-xl bg-slate-900 border border-dexborder focus:border-amber-400 outline-none px-3.5 py-2.5 text-sm text-white capitalize cursor-pointer">
+            <option value="all">All Types</option>
+          </select>
+        </div>
+
+        <div class="md:col-span-2">
+          <select id="page-size" class="w-full rounded-xl bg-slate-900 border border-dexborder focus:border-amber-400 outline-none px-3.5 py-2.5 text-sm text-white cursor-pointer">
+            <option value="48">48 / page</option>
+            <option value="96" selected>96 / page</option>
+            <option value="200">200 / page</option>
+            <option value="1025">Show All</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Status Filter Pills -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div id="status-pills" class="flex flex-wrap items-center gap-2">
+          <button data-status="all" type="button" class="status-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-400 text-slate-950 transition cursor-pointer">All</button>
+          <button data-status="shiny" type="button" class="status-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-dexborder transition cursor-pointer">Shiny</button>
+          <button data-status="missing" type="button" class="status-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-dexborder transition cursor-pointer">Missing</button>
+          <button data-status="alpha" type="button" class="status-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-dexborder transition cursor-pointer">Alpha Form (α)</button>
+          <button data-status="locked" type="button" class="status-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-dexborder transition cursor-pointer">Locked</button>
+          <button data-status="hunting" type="button" class="status-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-dexborder transition cursor-pointer">Hunting</button>
+          <button data-status="dups" type="button" class="status-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-dexborder transition cursor-pointer">Has Duplicates</button>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <span id="results-count" class="text-xs font-medium text-slate-400">Showing 0 Pokémon</span>
+          <button id="btn-reset-filters" type="button" class="text-xs font-semibold text-amber-300 hover:text-amber-200 underline cursor-pointer">Reset Filters</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. POKÉMON GRID -->
+    <section aria-label="Pokémon Dex Cards">
+      <div id="pokemon-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></div>
+
+      <div id="empty-state" class="hidden rounded-2xl bg-dexcard border border-dexborder p-10 text-center space-y-2 mt-4">
+        <p class="text-base font-bold text-white">No Pokémon match your filters</p>
+        <p class="text-xs text-slate-400">Try clearing your search query or resetting filters.</p>
+      </div>
+
+      <div id="pagination-bar" class="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-dexcard border border-dexborder px-4 py-3">
+        <div id="page-info" class="text-xs font-medium text-slate-400">Page 1 of 1</div>
+        <div class="flex items-center gap-2">
+          <button id="btn-prev-page" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-white border border-dexborder transition cursor-pointer">Previous</button>
+          <button id="btn-next-page" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-white border border-dexborder transition cursor-pointer">Next</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Game Selector Modal -->
+  <div id="game-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-dexcard border border-dexborder p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="game-modal-title" class="text-base font-bold text-white">Set Game</h3>
+        <button id="btn-close-game-modal" type="button" class="text-slate-400 hover:text-white text-sm px-2 py-1 cursor-pointer">✕</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label for="game-preset-select" class="block text-xs font-semibold text-slate-300 mb-1">Preset Games</label>
+          <select id="game-preset-select" class="w-full rounded-xl bg-slate-900 border border-dexborder px-3 py-2 text-sm text-white outline-none focus:border-amber-400">
+            <option value="">— Select a game —</option>
+            <option value="Red / Blue / Yellow">Red / Blue / Yellow</option>
+            <option value="Gold / Silver / Crystal">Gold / Silver / Crystal</option>
+            <option value="Ruby / Sapphire / Emerald">Ruby / Sapphire / Emerald</option>
+            <option value="FireRed / LeafGreen">FireRed / LeafGreen</option>
+            <option value="Diamond / Pearl / Platinum">Diamond / Pearl / Platinum</option>
+            <option value="HeartGold / SoulSilver">HeartGold / SoulSilver</option>
+            <option value="Black / White">Black / White</option>
+            <option value="Black 2 / White 2">Black 2 / White 2</option>
+            <option value="X / Y">X / Y</option>
+            <option value="Omega Ruby / Alpha Sapphire">Omega Ruby / Alpha Sapphire</option>
+            <option value="Sun / Moon">Sun / Moon</option>
+            <option value="Ultra Sun / Ultra Moon">Ultra Sun / Ultra Moon</option>
+            <option value="Let's Go Pikachu / Eevee">Let's Go Pikachu / Eevee</option>
+            <option value="Sword / Shield">Sword / Shield</option>
+            <option value="Brilliant Diamond / Shining Pearl">Brilliant Diamond / Shining Pearl</option>
+            <option value="Legends: Arceus">Legends: Arceus</option>
+            <option value="Scarlet / Violet">Scarlet / Violet</option>
+            <option value="Pokémon GO">Pokémon GO</option>
+          </select>
+        </div>
+        <div>
+          <label for="game-custom-input" class="block text-xs font-semibold text-slate-300 mb-1">Custom Game / Method Note</label>
+          <input id="game-custom-input" type="text" placeholder="e.g. Scarlet (Mass Outbreak)"
+            class="w-full rounded-xl bg-slate-900 border border-dexborder px-3 py-2 text-sm text-white outline-none focus:border-amber-400" />
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button id="btn-clear-game" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-dexborder cursor-pointer">Clear</button>
+        <button id="btn-save-game" type="button" class="px-4 py-1.5 rounded-lg text-xs font-bold bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer">Save Game</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Reset Modal -->
+  <div id="confirm-reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-dexcard border border-rose-800/60 p-5 shadow-2xl space-y-4">
+      <h3 class="text-base font-bold text-white">Reset All Tracker Data?</h3>
+      <p class="text-xs text-slate-300 leading-relaxed">This clears all checked shinies, α Alpha forms, locks, counters, games, active hunt, and unlocked milestones in this browser.</p>
+      <div class="flex items-center justify-end gap-2">
+        <button id="btn-cancel-reset" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-dexborder cursor-pointer">Cancel</button>
+        <button id="btn-confirm-reset" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer">Yes, Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'living_shiny_dex_tracker_v2';
+    const TOTAL_BASE = 1025;
+
+    const MAIN_REGIONS = [
+      { key: '1', name: 'Kanto', gen: 'Gen 1', start: 1, end: 151, accent: 'from-rose-500 to-orange-400' },
+      { key: '2', name: 'Johto', gen: 'Gen 2', start: 152, end: 251, accent: 'from-amber-400 to-yellow-300' },
+      { key: '3', name: 'Hoenn', gen: 'Gen 3', start: 252, end: 386, accent: 'from-emerald-500 to-teal-400' },
+      { key: '4', name: 'Sinnoh', gen: 'Gen 4', start: 387, end: 493, accent: 'from-sky-500 to-indigo-400' },
+      { key: '5', name: 'Unova', gen: 'Gen 5', start: 494, end: 649, accent: 'from-slate-300 to-zinc-500' },
+      { key: '6', name: 'Kalos', gen: 'Gen 6', start: 650, end: 721, accent: 'from-blue-500 to-pink-400' },
+      { key: '7', name: 'Alola', gen: 'Gen 7', start: 722, end: 809, accent: 'from-orange-400 to-amber-300' },
+      { key: '8', name: 'Galar / Hisui', gen: 'Gen 8', start: 810, end: 905, accent: 'from-fuchsia-500 to-cyan-400' },
+      { key: '9', name: 'Paldea', gen: 'Gen 9', start: 906, end: 1025, accent: 'from-violet-500 to-rose-400' },
+    ];
+
+    const ALL_TYPES = [
+      'normal','fire','water','electric','grass','ice','fighting','poison',
+      'ground','flying','psychic','bug','rock','ghost','dragon','dark','steel','fairy'
+    ];
+
+    const TYPE_BADGE_COLORS = {
+      normal: 'bg-stone-500/25 text-stone-200 border-stone-400/30',
+      fire: 'bg-orange-500/25 text-orange-200 border-orange-400/30',
+      water: 'bg-sky-500/25 text-sky-200 border-sky-400/30',
+      electric: 'bg-yellow-400/25 text-yellow-200 border-yellow-300/30',
+      grass: 'bg-emerald-500/25 text-emerald-200 border-emerald-400/30',
+      ice: 'bg-cyan-400/25 text-cyan-200 border-cyan-300/30',
+      fighting: 'bg-red-600/25 text-red-200 border-red-500/30',
+      poison: 'bg-purple-500/25 text-purple-200 border-purple-400/30',
+      ground: 'bg-amber-700/30 text-amber-200 border-amber-500/30',
+      flying: 'bg-indigo-400/25 text-indigo-200 border-indigo-300/30',
+      psychic: 'bg-pink-500/25 text-pink-200 border-pink-400/30',
+      bug: 'bg-lime-500/25 text-lime-200 border-lime-400/30',
+      rock: 'bg-yellow-700/30 text-yellow-200 border-yellow-600/30',
+      ghost: 'bg-violet-700/30 text-violet-200 border-violet-500/30',
+      dragon: 'bg-indigo-600/30 text-indigo-200 border-indigo-400/30',
+      dark: 'bg-slate-700/50 text-slate-200 border-slate-500/30',
+      steel: 'bg-slate-400/25 text-slate-200 border-slate-300/30',
+      fairy: 'bg-rose-400/25 text-rose-200 border-rose-300/30',
+    };
+
+    const GLOBAL_MILESTONES = [
+      { id: 'g_10', count: 10, title: 'Spark Seeker', reward: 'Title: "Spark Seeker"' },
+      { id: 'g_50', count: 50, title: 'Half-Century Club', reward: 'Badge: Shiny Charm Lv.1' },
+      { id: 'g_100', count: 100, title: 'Shiny Centurion', reward: 'Badge: Gold Dex Frame' },
+      { id: 'g_250', count: 250, title: 'Grand Collector', reward: 'Badge: Prism Charm' },
+      { id: 'g_500', count: 500, title: 'Halfway Legend', reward: 'Title: "Living Dex Hero"' },
+      { id: 'g_750', count: 750, title: 'Apex Hunter', reward: 'Badge: Master Spark Crown' },
+      { id: 'g_all', count: TOTAL_BASE, title: 'Catch All (Adjusted)', reward: 'Ultimate Living Shiny Dex Crown', dynamicCatchAll: true },
+    ];
+
+    // Regional Forms mapped by base National Dex ID
+    const REGIONAL_FORMS_MAP = {
+      19:  ['Alolan'],
+      20:  ['Alolan'],
+      26:  ['Alolan'],
+      27:  ['Alolan'],
+      28:  ['Alolan'],
+      37:  ['Alolan'],
+      38:  ['Alolan'],
+      50:  ['Alolan'],
+      51:  ['Alolan'],
+      52:  ['Alolan', 'Galarian'],
+      53:  ['Alolan'],
+      58:  ['Hisuian'],
+      59:  ['Hisuian'],
+      74:  ['Alolan'],
+      75:  ['Alolan'],
+      76:  ['Alolan'],
+      77:  ['Galarian'],
+      78:  ['Galarian'],
+      79:  ['Galarian'],
+      80:  ['Galarian'],
+      83:  ['Galarian'],
+      88:  ['Alolan'],
+      89:  ['Alolan'],
+      100: ['Hisuian'],
+      101: ['Hisuian'],
+      103: ['Alolan'],
+      105: ['Alolan'],
+      110: ['Galarian'],
+      122: ['Galarian'],
+      128: ['Paldean Combat', 'Paldean Blaze', 'Paldean Aqua'],
+      144: ['Galarian'],
+      145: ['Galarian'],
+      146: ['Galarian'],
+      157: ['Hisuian'],
+      194: ['Paldean'],
+      199: ['Galarian'],
+      211: ['Hisuian'],
+      215: ['Hisuian'],
+      222: ['Galarian'],
+      263: ['Galarian'],
+      264: ['Galarian'],
+      503: ['Hisuian'],
+      549: ['Hisuian'],
+      554: ['Galarian'],
+      555: ['Galarian'],
+      562: ['Galarian'],
+      570: ['Hisuian'],
+      571: ['Hisuian'],
+      618: ['Galarian'],
+      628: ['Hisuian'],
+      705: ['Hisuian'],
+      706: ['Hisuian'],
+      713: ['Hisuian'],
+      724: ['Hisuian'],
+    };
+
+    const TOTAL_REGIONAL_FORMS = Object.values(REGIONAL_FORMS_MAP).reduce((sum, arr) => sum + arr.length, 0);
+
+    const GEN1_BASELINE = {
+      1:['Bulbasaur',['grass','poison']],2:['Ivysaur',['grass','poison']],3:['Venusaur',['grass','poison']],
+      4:['Charmander',['fire']],5:['Charmeleon',['fire']],6:['Charizard',['fire','flying']],
+      7:['Squirtle',['water']],8:['Wartortle',['water']],9:['Blastoise',['water']],
+      25:['Pikachu',['electric']],133:['Eevee',['normal']],150:['Mewtwo',['psychic']],151:['Mew',['psychic']]
+    };
+
+    function formatDex(id) { return '#' + String(id).padStart(4, '0'); }
+    function getRegionById(id) { return MAIN_REGIONS.find(r => id >= r.start && id <= r.end) || MAIN_REGIONS[0]; }
+    function escapeHtml(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+    }
+    function formatTitleCase(slug) {
+      return String(slug).split('-').map(p => p ? p[0].toUpperCase() + p.slice(1) : '').join(' ');
+    }
+    function getSpriteUrls(id, shiny) {
+      return {
+        primary: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${shiny ? 'shiny/' : ''}${id}.png`,
+        fallback: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${shiny ? 'shiny/' : ''}${id}.png`,
+      };
+    }
+
+    // Build Catalog (1–1025 only)
+    const baseCatalog = Array.from({ length: TOTAL_BASE }, (_, i) => {
+      const id = i + 1;
+      const reg = getRegionById(id);
+      const b = GEN1_BASELINE[id];
+      return {
+        id,
+        dex: formatDex(id),
+        name: b ? b[0] : `Pokémon #${String(id).padStart(4, '0')}`,
+        types: b ? b[1] : ['normal'],
+        regionKey: reg.key,
+        regionName: reg.name,
+        regionalForms: REGIONAL_FORMS_MAP[id] || [],
+      };
+    });
+
+    const catalogMap = new Map(baseCatalog.map(p => [p.id, p]));
+    const getPokemon = (id) => catalogMap.get(id) || null;
+
+    // State
+    function createDefaultState() {
+      return { entries: {}, activeHuntId: null, unlockedMilestones: [] };
+    }
+    let state = (() => {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const p = JSON.parse(raw);
+        return {
+          entries: p && typeof p.entries === 'object' ? p.entries : {},
+          activeHuntId: typeof p.activeHuntId === 'number' ? p.activeHuntId : null,
+          unlockedMilestones: Array.isArray(p.unlockedMilestones) ? p.unlockedMilestones : [],
+        };
+      } catch {
+        return createDefaultState();
+      }
+    })();
+
+    const viewState = { search: '', region: 'all', type: 'all', status: 'all', page: 1, pageSize: 96 };
+    let activeGameModalId = null;
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function getEntry(id) {
+      const k = String(id);
+      if (!state.entries[k]) {
+        state.entries[k] = { shiny: false, alpha: false, locked: false, resets: 0, dups: 0, fails: 0, game: '', regionalForms: {} };
+      } else if (!state.entries[k].regionalForms || typeof state.entries[k].regionalForms !== 'object') {
+        state.entries[k].regionalForms = {};
+      }
+      return state.entries[k];
+    }
+
+    function showToast(title, msg, tone = 'amber') {
+      const c = document.getElementById('toast-container');
+      const cls = {
+        amber: 'border-amber-400/50 bg-slate-900/95 text-amber-200',
+        emerald: 'border-emerald-400/50 bg-slate-900/95 text-emerald-200',
+        rose: 'border-rose-500/50 bg-slate-900/95 text-rose-200',
+      }[tone] || 'border-amber-400/50 bg-slate-900/95 text-amber-200';
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto rounded-xl border ${cls} px-4 py-3 shadow-2xl transition-all duration-300`;
+      el.innerHTML = `<div class="text-xs font-extrabold uppercase tracking-wide">${escapeHtml(title)}</div><div class="text-xs text-slate-300 mt-0.5">${escapeHtml(msg)}</div>`;
+      c.appendChild(el);
+      setTimeout(() => { el.classList.add('opacity-0', 'translate-y-2'); setTimeout(() => el.remove(), 300); }, 3600);
+    }
+
+    function initFilterOptions() {
+      const sel = document.getElementById('gen-filter');
+      MAIN_REGIONS.forEach(r => {
+        const opt = document.createElement('option');
+        opt.value = r.key;
+        opt.textContent = `${r.gen} — ${r.name} (${formatDex(r.start)}–${formatDex(r.end)})`;
+        sel.appendChild(opt);
+      });
+
+      const typeSel = document.getElementById('type-filter');
+      ALL_TYPES.forEach(t => {
+        const opt = document.createElement('option');
+        opt.value = t;
+        opt.textContent = t;
+        typeSel.appendChild(opt);
+      });
+    }
+
+    function computeStats() {
+      let uniqueShinies = 0, totalAlphas = 0, totalRegionalForms = 0, totalLockedBase = 0, totalDups = 0, totalResets = 0, totalFails = 0;
+      const regionShinies = {}, regionLocked = {};
+      MAIN_REGIONS.forEach(r => { regionShinies[r.key] = 0; regionLocked[r.key] = 0; });
+
+      for (const p of baseCatalog) {
+        const e = state.entries[String(p.id)];
+        if (!e) continue;
+        if (e.shiny) { uniqueShinies++; regionShinies[p.regionKey]++; }
+        if (e.alpha) totalAlphas++;
+        if (e.locked) { totalLockedBase++; regionLocked[p.regionKey]++; }
+        if (p.regionalForms.length && e.regionalForms && typeof e.regionalForms === 'object') {
+          p.regionalForms.forEach(formName => {
+            if (e.regionalForms[formName]) totalRegionalForms++;
+          });
+        }
+        totalDups += Number(e.dups) || 0;
+        totalResets += Number(e.resets) || 0;
+        totalFails += Number(e.fails) || 0;
+      }
+
+      const overallTarget = Math.max(1, TOTAL_BASE - totalLockedBase);
+      return { uniqueShinies, totalAlphas, totalRegionalForms, totalLockedBase, overallTarget, totalDups, totalResets, totalFails, regionShinies, regionLocked };
+    }
+
+    function getRegionTarget(r, stats) {
+      const raw = r.end - r.start + 1;
+      const locked = stats.regionLocked[r.key] || 0;
+      return { raw, locked, target: Math.max(1, raw - locked), caught: stats.regionShinies[r.key] || 0 };
+    }
+
+    function evaluateMilestones(stats) {
+      const unlocked = new Set(state.unlockedMilestones);
+      const newly = [];
+
+      GLOBAL_MILESTONES.forEach(m => {
+        const tgt = m.dynamicCatchAll ? stats.overallTarget : m.count;
+        if (stats.uniqueShinies >= tgt && !unlocked.has(m.id)) {
+          unlocked.add(m.id);
+          newly.push({ title: m.title, detail: m.dynamicCatchAll ? `${m.reward} (Goal: ${tgt})` : m.reward });
+        }
+      });
+
+      MAIN_REGIONS.forEach(r => {
+        const info = getRegionTarget(r, stats);
+        const mid = `reg_done_${r.key}`;
+        if (info.caught >= info.target && !unlocked.has(mid)) {
+          unlocked.add(mid);
+          newly.push({ title: `${r.name} Complete!`, detail: `Finished all ${info.target} adjusted shiny Pokémon in ${r.name}!` });
+        }
+      });
+
+      if (newly.length) {
+        state.unlockedMilestones = Array.from(unlocked);
+        saveState();
+        newly.forEach(n => showToast('Milestone Unlocked!', `${n.title} — ${n.detail}`, 'amber'));
+      }
+      return unlocked;
+    }
+
+    function getRank(n) {
+      if (n >= 750) return 'Apex Shiny Master';
+      if (n >= 500) return 'Living Dex Hero';
+      if (n >= 250) return 'Grand Collector';
+      if (n >= 100) return 'Shiny Centurion';
+      if (n >= 50) return 'Half-Century Hunter';
+      if (n >= 10) return 'Spark Seeker';
+      return 'Novice Spark';
+    }
+
+    function renderActiveHuntBanner() {
+      const banner = document.getElementById('active-hunt-banner');
+      const poke = state.activeHuntId ? getPokemon(state.activeHuntId) : null;
+      if (!poke) {
+        banner.innerHTML = `
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-xl bg-slate-900 border border-dashed border-amber-400/40 flex items-center justify-center text-amber-300 font-bold text-lg shrink-0">★</div>
+            <div>
+              <div class="text-xs font-bold uppercase tracking-wider text-amber-300">Active Hunt</div>
+              <p class="text-sm font-semibold text-white">No Pokémon selected</p>
+              <p class="text-xs text-slate-400">Click <span class="text-amber-300 font-semibold">"Hunt"</span> on any card to pin it here with quick controls.</p>
+            </div>
+          </div>`;
+        return;
+      }
+
+      const e = getEntry(poke.id);
+      const sp = getSpriteUrls(poke.id, e.shiny);
+      banner.innerHTML = `
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="flex items-center gap-4">
+            <div class="relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-950 border ${e.shiny ? 'border-amber-300 shiny-shimmer' : 'border-dexborder'} flex items-center justify-center shrink-0 overflow-hidden">
+              <img src="${sp.primary}" alt="${escapeHtml(poke.name)}" onerror="if(this.src!=='${sp.fallback}')this.src='${sp.fallback}';" class="w-14 h-14 sm:w-16 sm:h-16 object-contain" />
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-400 text-slate-950">Hunting</span>
+                <span class="text-xs font-mono font-bold text-slate-400">${poke.dex}</span>
+                <span class="text-xs text-slate-400">• ${poke.regionName}</span>
+                ${e.shiny ? '<span class="text-xs px-2 py-0.5 rounded-md bg-amber-400/20 text-amber-300 border border-amber-400/40 font-semibold">★ Shiny</span>' : ''}
+                ${e.alpha ? '<span class="text-xs px-2 py-0.5 rounded-md bg-amber-300/20 text-amber-200 border border-amber-300/50 font-extrabold">α Alpha</span>' : ''}
+                ${e.game ? `<span class="text-xs px-2 py-0.5 rounded-md bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">${escapeHtml(e.game)}</span>` : ''}
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-1">${escapeHtml(poke.name)}</h2>
+              <div class="flex flex-wrap items-center gap-4 mt-1 text-xs font-semibold">
+                <span class="text-emerald-300">Resets: <span class="font-mono text-sm">${e.resets}</span></span>
+                <span class="text-cyan-300">Dups: <span class="font-mono text-sm">${e.dups}</span></span>
+                <span class="text-rose-400">Fails: <span class="font-mono text-sm">${e.fails}</span></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" data-action="inc-reset" data-id="${poke.id}" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/40 cursor-pointer">+1 Reset</button>
+            <button type="button" data-action="inc-dup" data-id="${poke.id}" class="px-3 py-2 rounded-xl text-xs font-bold bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/40 cursor-pointer">+1 Dup</button>
+            <button type="button" data-action="inc-fail" data-id="${poke.id}" class="px-3 py-2 rounded-xl text-xs font-bold bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/40 cursor-pointer">+1 Fail</button>
+            <button type="button" data-action="btn-toggle-shiny" data-id="${poke.id}" ${e.locked ? 'disabled' : ''} class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-400/20 hover:bg-amber-400/30 disabled:opacity-40 text-amber-200 border border-amber-400/40 cursor-pointer">${e.shiny ? 'Uncheck Shiny' : '★ Mark Shiny'}</button>
+            <button type="button" data-action="btn-toggle-alpha" data-id="${poke.id}" class="px-3 py-2 rounded-xl text-xs font-bold bg-amber-300/15 hover:bg-amber-300/25 text-amber-200 border border-amber-300/40 cursor-pointer">${e.alpha ? 'Remove α' : '+ α Alpha'}</button>
+            <button type="button" data-action="clear-hunt" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-dexborder cursor-pointer">Stop</button>
+          </div>
+        </div>`;
+    }
+
+    function renderStatsAndProgress() {
+      const stats = computeStats();
+      const unlocked = evaluateMilestones(stats);
+
+      document.getElementById('stat-unique').textContent = stats.uniqueShinies.toLocaleString();
+      document.getElementById('stat-unique-sub').textContent = `${stats.uniqueShinies} / ${stats.overallTarget} adjusted`;
+      document.getElementById('stat-alphas').textContent = stats.totalAlphas.toLocaleString();
+      document.getElementById('stat-regional-forms').textContent = stats.totalRegionalForms.toLocaleString();
+      document.getElementById('stat-regional-forms-sub').textContent = `${stats.totalRegionalForms} / ${TOTAL_REGIONAL_FORMS} collected`;
+      document.getElementById('stat-locked').textContent = stats.totalLockedBase.toLocaleString();
+      document.getElementById('stat-dups').textContent = stats.totalDups.toLocaleString();
+      document.getElementById('stat-resets').textContent = stats.totalResets.toLocaleString();
+      document.getElementById('stat-fails').textContent = stats.totalFails.toLocaleString();
+
+      const overallPct = Math.min(100, (stats.uniqueShinies / stats.overallTarget) * 100);
+      document.getElementById('overall-progress-label').textContent =
+        `${stats.uniqueShinies} / ${stats.overallTarget} (${overallPct.toFixed(2)}%)${stats.totalLockedBase ? ` • ${stats.totalLockedBase} locked` : ''}`;
+      document.getElementById('overall-progress-bar').style.width = `${overallPct}%`;
+
+      document.getElementById('region-progress-grid').innerHTML = MAIN_REGIONS.map(r => {
+        const info = getRegionTarget(r, stats);
+        const pct = Math.min(100, (info.caught / info.target) * 100);
+        const done = info.caught >= info.target;
+        const selected = viewState.region === r.key;
+        return `
+          <button type="button" data-select-region="${r.key}"
+            class="text-left rounded-xl p-3 border transition cursor-pointer ${
+              selected ? 'bg-dexcard2 border-amber-400/80 ring-1 ring-amber-400/40'
+              : 'bg-slate-900/75 hover:bg-slate-900 border-dexborder'
+            }">
+            <div class="flex items-center justify-between gap-1 text-xs font-bold mb-1">
+              <span class="text-white truncate">${r.name}</span>
+              ${done ? '<span class="text-emerald-300 text-[10px] font-extrabold">DONE</span>' : `<span class="text-slate-400 text-[10px]">${r.gen}</span>`}
+            </div>
+            <div class="flex items-center justify-between text-[11px] font-mono text-amber-300 mb-1.5">
+              <span>${info.caught}/${info.target}</span>
+              <span class="text-slate-400">${info.locked > 0 ? `${info.locked} locked` : `${info.raw} raw`}</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-full bg-gradient-to-r ${r.accent} transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </button>`;
+      }).join('');
+
+      document.getElementById('hunter-rank-badge').textContent = `Rank: ${getRank(stats.uniqueShinies)}`;
+      const totalMilestones = GLOBAL_MILESTONES.length + MAIN_REGIONS.length;
+      document.getElementById('milestones-unlocked-count').textContent = `${unlocked.size} / ${totalMilestones} Unlocked`;
+
+      document.getElementById('global-milestones-list').innerHTML = GLOBAL_MILESTONES.map(m => {
+        const tgt = m.dynamicCatchAll ? stats.overallTarget : m.count;
+        const done = stats.uniqueShinies >= tgt;
+        const pct = Math.min(100, (stats.uniqueShinies / tgt) * 100);
+        return `
+          <div class="rounded-xl p-3 border ${done ? 'bg-amber-400/10 border-amber-400/50' : 'bg-slate-900/75 border-dexborder'}">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold ${done ? 'text-amber-300' : 'text-white'}">${escapeHtml(m.title)}</span>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded-full ${done ? 'bg-amber-400 text-slate-950 font-bold' : 'bg-slate-800 text-slate-300'}">${stats.uniqueShinies}/${tgt}</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">${escapeHtml(m.reward)}</p>
+            <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden mt-2">
+              <div class="h-full ${done ? 'bg-amber-400' : 'bg-indigo-400'} transition-all" style="width:${pct}%"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('regional-milestones-list').innerHTML = MAIN_REGIONS.map(r => {
+        const info = getRegionTarget(r, stats);
+        const done = info.caught >= info.target;
+        return `
+          <div class="rounded-xl p-2.5 border ${done ? 'bg-emerald-950/25 border-emerald-400/50' : 'bg-slate-900/75 border-dexborder'} flex flex-col gap-1">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span class="text-white truncate">${r.name}</span>
+              <span class="${done ? 'text-emerald-300' : 'text-slate-400'}">${done ? '✓' : ''}</span>
+            </div>
+            <div class="text-[11px] font-mono text-amber-300">${info.caught}/${info.target} ${info.locked ? `<span class="text-slate-400">(${info.locked} locked)</span>` : ''}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function getFilteredPokemon() {
+      const q = viewState.search.trim().toLowerCase();
+      const qNum = q.replace(/^#/, '');
+
+      return baseCatalog.filter(p => {
+        const e = getEntry(p.id);
+        if (viewState.region !== 'all' && p.regionKey !== viewState.region) return false;
+        if (viewState.type !== 'all' && !p.types.includes(viewState.type)) return false;
+
+        if (viewState.status === 'shiny' && !e.shiny) return false;
+        if (viewState.status === 'missing' && e.shiny) return false;
+        if (viewState.status === 'alpha' && !e.alpha) return false;
+        if (viewState.status === 'locked' && !e.locked) return false;
+        if (viewState.status === 'hunting' && state.activeHuntId !== p.id) return false;
+        if (viewState.status === 'dups' && (Number(e.dups) || 0) <= 0) return false;
+
+        if (q) {
+          const matchName = p.name.toLowerCase().includes(q);
+          const matchDex = p.dex.toLowerCase().includes(q) || String(p.id) === qNum || String(p.id).padStart(4, '0').includes(qNum);
+          const matchType = p.types.some(t => t.includes(q));
+          if (!matchName && !matchDex && !matchType) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderGrid() {
+      const filtered = getFilteredPokemon();
+      const total = filtered.length;
+      const pageSize = viewState.pageSize === 1025 ? Math.max(1, total) : viewState.pageSize;
+      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+      if (viewState.page > totalPages) viewState.page = totalPages;
+      if (viewState.page < 1) viewState.page = 1;
+
+      const start = (viewState.page - 1) * pageSize;
+      const items = viewState.pageSize === 1025 ? filtered : filtered.slice(start, start + pageSize);
+
+      document.getElementById('results-count').textContent = `Showing ${items.length} of ${total} Pokémon`;
+      document.getElementById('page-info').textContent = `Page ${viewState.page} of ${totalPages}`;
+      document.getElementById('btn-prev-page').disabled = viewState.page <= 1;
+      document.getElementById('btn-next-page').disabled = viewState.page >= totalPages;
+
+      const grid = document.getElementById('pokemon-grid');
+      const empty = document.getElementById('empty-state');
+      const pag = document.getElementById('pagination-bar');
+
+      if (!items.length) {
+        grid.innerHTML = '';
+        empty.classList.remove('hidden');
+        pag.classList.add('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      pag.classList.remove('hidden');
+
+      grid.innerHTML = items.map(p => {
+        const e = getEntry(p.id);
+        const hunting = state.activeHuntId === p.id;
+        const sp = getSpriteUrls(p.id, e.shiny);
+        const badges = p.types.map(t => `<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${TYPE_BADGE_COLORS[t] || 'bg-slate-700 text-slate-200 border-slate-500/30'}">${t}</span>`).join('');
+
+        let regionalFormsHtml = '';
+        if (p.regionalForms.length > 0) {
+          const checkedForms = p.regionalForms.filter(f => Boolean(e.regionalForms && e.regionalForms[f]));
+          const checkedCount = checkedForms.length;
+          const totalForms = p.regionalForms.length;
+          const pillsHtml = checkedForms.length
+            ? `<div class="flex flex-wrap gap-1 mt-1.5">${checkedForms.map(f => `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-sky-500/20 text-sky-200 border border-sky-400/40">${escapeHtml(f)} ✓</span>`).join('')}</div>`
+            : '';
+
+          regionalFormsHtml = `
+            <details class="rounded-xl bg-slate-900/90 border ${checkedCount > 0 ? 'border-sky-400/50' : 'border-dexborder'} overflow-hidden">
+              <summary class="list-none flex items-center justify-between px-3 py-2 text-xs font-bold cursor-pointer select-none hover:bg-slate-800/80 transition">
+                <span class="text-sky-300">Regional Forms</span>
+                <span class="flex items-center gap-1.5">
+                  <span class="text-[10px] font-mono px-1.5 py-0.5 rounded-full ${checkedCount === totalForms ? 'bg-sky-400 text-slate-950 font-extrabold' : 'bg-slate-800 text-sky-200'}">${checkedCount}/${totalForms} Forms</span>
+                  <span class="text-slate-400 text-[10px]">▾</span>
+                </span>
+              </summary>
+              <div class="px-3 pb-2.5 pt-1.5 border-t border-dexborder/80 space-y-1.5">
+                ${p.regionalForms.map(formName => {
+                  const isChecked = Boolean(e.regionalForms && e.regionalForms[formName]);
+                  return `
+                    <label class="flex items-center justify-between rounded-lg px-2.5 py-1.5 border transition cursor-pointer ${
+                      isChecked ? 'bg-sky-500/15 border-sky-400/40 text-sky-200' : 'bg-slate-950/60 hover:bg-slate-800/70 border-dexborder text-slate-300'
+                    }">
+                      <span class="text-xs font-semibold">${escapeHtml(formName)}</span>
+                      <input type="checkbox" data-action="toggle-regional-form" data-id="${p.id}" data-form="${escapeHtml(formName)}" ${isChecked ? 'checked' : ''} class="w-4 h-4 accent-sky-400 cursor-pointer" />
+                    </label>`;
+                }).join('')}
+              </div>
+            </details>
+            ${pillsHtml}`;
+        }
+
+        return `
+          <article class="dex-card relative rounded-2xl border p-4 flex flex-col justify-between gap-3 transition ${
+            e.shiny ? 'bg-gradient-to-b from-amber-400/12 via-dexcard to-dexcard border-amber-400/55 shiny-shimmer'
+            : hunting ? 'bg-dexcard border-amber-400/75 ring-1 ring-amber-400/30'
+            : 'bg-dexcard hover:bg-dexcard2/70 border-dexborder'
+          }">
+            <div class="flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-xs font-mono font-extrabold text-slate-400">${p.dex}</span>
+                <span class="text-[11px] text-slate-500 truncate">• ${p.regionName}</span>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-action="toggle-lock" data-id="${p.id}"
+                  class="px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                    e.locked ? 'bg-purple-500/25 text-purple-200 border-purple-400/50' : 'bg-slate-800 hover:bg-slate-700 text-slate-400 border-dexborder'
+                  }">${e.locked ? 'Locked' : 'Lock'}</button>
+                <button type="button" data-action="toggle-hunt" data-id="${p.id}"
+                  class="px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                    hunting ? 'bg-amber-400 text-slate-950 border-amber-300' : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-dexborder'
+                  }">${hunting ? '★ Hunting' : 'Hunt'}</button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <div class="relative w-20 h-20 rounded-xl bg-slate-950/80 border border-dexborder flex items-center justify-center shrink-0">
+                <img src="${sp.primary}" alt="${escapeHtml(p.name)}" loading="lazy"
+                  onerror="if(this.src!=='${sp.fallback}')this.src='${sp.fallback}';"
+                  class="sprite-img w-16 h-16 object-contain" />
+                ${e.alpha ? '<span class="absolute top-1 left-1 text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-300 text-slate-950 shadow">α</span>' : ''}
+              </div>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-base font-extrabold text-white truncate">${escapeHtml(p.name)}</h3>
+                <div class="flex flex-wrap gap-1 mt-1">${badges}</div>
+                <button type="button" data-action="open-game" data-id="${p.id}"
+                  class="mt-2 text-[11px] font-semibold px-2 py-0.5 rounded-md border transition cursor-pointer ${
+                    e.game ? 'bg-indigo-500/20 text-indigo-200 border-indigo-400/40' : 'bg-slate-800/80 text-slate-400 border-dashed border-slate-600 hover:text-white'
+                  }">${e.game ? escapeHtml(e.game) : '+ Game'}</button>
+              </div>
+            </div>
+
+            <!-- Shiny & Alpha Checkboxes -->
+            <div class="grid grid-cols-12 gap-1.5">
+              <label class="col-span-8 flex items-center justify-between rounded-xl px-3 py-2 border transition ${
+                e.locked ? 'bg-purple-950/25 border-purple-500/30 opacity-65 cursor-not-allowed'
+                : e.shiny ? 'bg-amber-400/15 border-amber-400/40 cursor-pointer'
+                : 'bg-slate-900/85 hover:bg-slate-900 border-dexborder cursor-pointer'
+              }">
+                <span class="text-xs font-bold ${e.shiny ? 'text-amber-300' : 'text-slate-200'}">${e.locked ? 'Locked' : e.shiny ? '★ Shiny' : 'Shiny'}</span>
+                <input type="checkbox" data-action="toggle-shiny" data-id="${p.id}" ${e.shiny ? 'checked' : ''} ${e.locked ? 'disabled' : ''} class="w-4 h-4 accent-amber-400 cursor-pointer disabled:cursor-not-allowed" />
+              </label>
+
+              <label class="col-span-4 flex items-center justify-between rounded-xl px-2.5 py-2 border transition cursor-pointer ${
+                e.alpha ? 'bg-amber-300/20 border-amber-300/60 text-amber-200' : 'bg-slate-900/85 hover:bg-slate-900 border-dexborder text-slate-300'
+              }" title="Alpha Form">
+                <span class="text-xs font-extrabold">α</span>
+                <input type="checkbox" data-action="toggle-alpha" data-id="${p.id}" ${e.alpha ? 'checked' : ''} class="w-4 h-4 accent-amber-300 cursor-pointer" />
+              </label>
+            </div>
+
+            ${regionalFormsHtml}
+
+            <!-- Counters -->
+            <div class="grid grid-cols-3 gap-1.5">
+              <div class="rounded-xl bg-slate-900 border border-dexborder p-2 text-center">
+                <div class="text-[10px] font-bold uppercase text-emerald-300">Resets</div>
+                <div class="text-sm font-mono font-extrabold text-white">${e.resets}</div>
+                <div class="flex items-center justify-center gap-1 mt-1">
+                  <button type="button" data-action="dec-reset" data-id="${p.id}" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">−</button>
+                  <button type="button" data-action="inc-reset" data-id="${p.id}" class="px-2 h-6 rounded bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-200 border border-emerald-400/30 text-[11px] font-bold cursor-pointer">+1</button>
+                </div>
+              </div>
+              <div class="rounded-xl bg-slate-900 border border-dexborder p-2 text-center">
+                <div class="text-[10px] font-bold uppercase text-cyan-300">Dups</div>
+                <div class="text-sm font-mono font-extrabold text-white">${e.dups}</div>
+                <div class="flex items-center justify-center gap-1 mt-1">
+                  <button type="button" data-action="dec-dup" data-id="${p.id}" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">−</button>
+                  <button type="button" data-action="inc-dup" data-id="${p.id}" class="px-2 h-6 rounded bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 border border-cyan-400/30 text-[11px] font-bold cursor-pointer">+1</button>
+                </div>
+              </div>
+              <div class="rounded-xl bg-slate-900 border border-dexborder p-2 text-center">
+                <div class="text-[10px] font-bold uppercase text-rose-400">Fails</div>
+                <div class="text-sm font-mono font-extrabold text-white">${e.fails}</div>
+                <div class="flex items-center justify-center gap-1 mt-1">
+                  <button type="button" data-action="dec-fail" data-id="${p.id}" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 text-xs font-bold cursor-pointer">−</button>
+                  <button type="button" data-action="inc-fail" data-id="${p.id}" class="px-2 h-6 rounded bg-rose-500/20 hover:bg-rose-500/35 text-rose-200 border border-rose-400/30 text-[11px] font-bold cursor-pointer">+1</button>
+                </div>
+              </div>
+            </div>
+          </article>`;
+      }).join('');
+    }
+
+    function refreshAll() {
+      saveState();
+      renderActiveHuntBanner();
+      renderStatsAndProgress();
+      renderGrid();
+    }
+
+    // Events
+    document.addEventListener('click', (ev) => {
+      const regBtn = ev.target.closest('[data-select-region]');
+      if (regBtn) {
+        const key = regBtn.getAttribute('data-select-region');
+        viewState.region = viewState.region === key ? 'all' : key;
+        viewState.page = 1;
+        document.getElementById('gen-filter').value = viewState.region;
+        renderStatsAndProgress();
+        renderGrid();
+        return;
+      }
+
+      const btn = ev.target.closest('[data-action]');
+      if (!btn || (btn.tagName === 'INPUT' && btn.type === 'checkbox')) return;
+      const action = btn.getAttribute('data-action');
+      const id = Number(btn.getAttribute('data-id'));
+
+      if (action === 'clear-hunt') { state.activeHuntId = null; refreshAll(); return; }
+      const poke = getPokemon(id);
+      if (!poke) return;
+      const e = getEntry(id);
+
+      if (action === 'toggle-lock') {
+        e.locked = !e.locked;
+        if (e.locked) e.shiny = false;
+        refreshAll();
+      } else if (action === 'toggle-hunt') {
+        state.activeHuntId = state.activeHuntId === id ? null : id;
+        refreshAll();
+      } else if (action === 'btn-toggle-shiny') {
+        if (!e.locked) { e.shiny = !e.shiny; refreshAll(); }
+      } else if (action === 'btn-toggle-alpha') {
+        e.alpha = !e.alpha; refreshAll();
+      } else if (action === 'open-game') {
+        activeGameModalId = id;
+        document.getElementById('game-modal-title').textContent = `Game for ${poke.name} (${poke.dex})`;
+        const sel = document.getElementById('game-preset-select');
+        const inp = document.getElementById('game-custom-input');
+        const exists = Array.from(sel.options).some(o => o.value === e.game);
+        sel.value = exists ? e.game : '';
+        inp.value = exists ? '' : (e.game || '');
+        const m = document.getElementById('game-modal');
+        m.classList.remove('hidden'); m.classList.add('flex');
+      } else if (action === 'inc-reset') { e.resets++; refreshAll(); }
+      else if (action === 'dec-reset') { e.resets = Math.max(0, e.resets - 1); refreshAll(); }
+      else if (action === 'inc-dup') { e.dups++; refreshAll(); }
+      else if (action === 'dec-dup') { e.dups = Math.max(0, e.dups - 1); refreshAll(); }
+      else if (action === 'inc-fail') { e.fails++; refreshAll(); }
+      else if (action === 'dec-fail') { e.fails = Math.max(0, e.fails - 1); refreshAll(); }
+    });
+
+    // Silent Shiny, Alpha & Regional Form Checkbox Change Handlers (NO toast popup!)
+    document.addEventListener('change', (ev) => {
+      const t = ev.target;
+      if (!t || t.type !== 'checkbox') return;
+      const action = t.getAttribute('data-action');
+      const id = Number(t.getAttribute('data-id'));
+      if (!action || !id) return;
+      const e = getEntry(id);
+      if (action === 'toggle-shiny') {
+        if (e.locked) { t.checked = false; return; }
+        e.shiny = Boolean(t.checked);
+        refreshAll();
+      } else if (action === 'toggle-alpha') {
+        e.alpha = Boolean(t.checked);
+        refreshAll();
+      } else if (action === 'toggle-regional-form') {
+        const formName = t.getAttribute('data-form');
+        if (!formName) return;
+        e.regionalForms[formName] = Boolean(t.checked);
+        refreshAll();
+      }
+    });
+
+    // Game Modal Buttons
+    const closeGameModal = () => {
+      activeGameModalId = null;
+      const m = document.getElementById('game-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    };
+    document.getElementById('btn-close-game-modal').addEventListener('click', closeGameModal);
+    document.getElementById('btn-save-game').addEventListener('click', () => {
+      if (!activeGameModalId) return;
+      const e = getEntry(activeGameModalId);
+      const custom = document.getElementById('game-custom-input').value.trim();
+      const preset = document.getElementById('game-preset-select').value;
+      e.game = custom || preset || '';
+      closeGameModal();
+      refreshAll();
+    });
+    document.getElementById('btn-clear-game').addEventListener('click', () => {
+      if (!activeGameModalId) return;
+      getEntry(activeGameModalId).game = '';
+      closeGameModal();
+      refreshAll();
+    });
+
+    // Search & Filters
+    const searchInput = document.getElementById('search-input');
+    const clearSearchBtn = document.getElementById('btn-clear-search');
+    searchInput.addEventListener('input', (e) => {
+      viewState.search = e.target.value;
+      viewState.page = 1;
+      clearSearchBtn.classList.toggle('hidden', !viewState.search.trim());
+      renderGrid();
+    });
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = ''; viewState.search = ''; viewState.page = 1;
+      clearSearchBtn.classList.add('hidden'); renderGrid();
+    });
+    document.getElementById('gen-filter').addEventListener('change', (e) => {
+      viewState.region = e.target.value; viewState.page = 1;
+      renderStatsAndProgress(); renderGrid();
+    });
+    document.getElementById('type-filter').addEventListener('change', (e) => {
+      viewState.type = e.target.value; viewState.page = 1; renderGrid();
+    });
+    document.getElementById('page-size').addEventListener('change', (e) => {
+      viewState.pageSize = Number(e.target.value) || 96; viewState.page = 1; renderGrid();
+    });
+    document.getElementById('status-pills').addEventListener('click', (e) => {
+      const pill = e.target.closest('.status-pill');
+      if (!pill) return;
+      viewState.status = pill.getAttribute('data-status') || 'all';
+      viewState.page = 1;
+      document.querySelectorAll('.status-pill').forEach(b => {
+        const active = b.getAttribute('data-status') === viewState.status;
+        b.className = active
+          ? 'status-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-400 text-slate-950 transition cursor-pointer'
+          : 'status-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-dexborder transition cursor-pointer';
+      });
+      renderGrid();
+    });
+    document.getElementById('btn-reset-filters').addEventListener('click', () => {
+      viewState.search = ''; viewState.region = 'all'; viewState.type = 'all'; viewState.status = 'all'; viewState.page = 1;
+      searchInput.value = ''; clearSearchBtn.classList.add('hidden');
+      document.getElementById('gen-filter').value = 'all';
+      document.getElementById('type-filter').value = 'all';
+      document.querySelectorAll('.status-pill').forEach(b => {
+        const active = b.getAttribute('data-status') === 'all';
+        b.className = active
+          ? 'status-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-400 text-slate-950 transition cursor-pointer'
+          : 'status-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-dexborder transition cursor-pointer';
+      });
+      renderStatsAndProgress(); renderGrid();
+    });
+
+    // Pagination
+    document.getElementById('btn-prev-page').addEventListener('click', () => {
+      if (viewState.page > 1) { viewState.page--; renderGrid(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    });
+    document.getElementById('btn-next-page').addEventListener('click', () => {
+      viewState.page++; renderGrid(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // Export / Import / Reset
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `living-shiny-dex-${new Date().toISOString().slice(0,10)}.json`;
+      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      showToast('Exported', 'Saved JSON backup.', 'emerald');
+    });
+    document.getElementById('import-file').addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const p = JSON.parse(String(r.result || '{}'));
+          state = {
+            entries: p.entries && typeof p.entries === 'object' ? p.entries : {},
+            activeHuntId: typeof p.activeHuntId === 'number' ? p.activeHuntId : null,
+            unlockedMilestones: Array.isArray(p.unlockedMilestones) ? p.unlockedMilestones : [],
+          };
+          refreshAll();
+          showToast('Imported', 'Restored Shiny Dex backup.', 'emerald');
+        } catch {
+          showToast('Import Failed', 'Invalid JSON file.', 'rose');
+        }
+      };
+      r.readAsText(f); e.target.value = '';
+    });
+
+    const resetModal = document.getElementById('confirm-reset-modal');
+    document.getElementById('btn-reset-all').addEventListener('click', () => { resetModal.classList.remove('hidden'); resetModal.classList.add('flex'); });
+    document.getElementById('btn-cancel-reset').addEventListener('click', () => { resetModal.classList.add('hidden'); resetModal.classList.remove('flex'); });
+    document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+      state = createDefaultState();
+      resetModal.classList.add('hidden'); resetModal.classList.remove('flex');
+      refreshAll();
+      showToast('Reset Complete', 'All tracker data cleared.', 'amber');
+    });
+
+    // Hydrate official names & types from PokéAPI v2
+    async function hydrateCatalog() {
+      try {
+        const res = await fetch(`https://pokeapi.co/api/v2/pokemon?limit=${TOTAL_BASE}&offset=0`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data.results)) {
+          data.results.forEach((item, i) => {
+            if (i < TOTAL_BASE && item && item.name) baseCatalog[i].name = formatTitleCase(item.name);
+          });
+          renderActiveHuntBanner();
+          renderGrid();
+        }
+        const chunk = 80;
+        for (let start = 1; start <= TOTAL_BASE; start += chunk) {
+          const end = Math.min(TOTAL_BASE, start + chunk - 1);
+          const jobs = [];
+          for (let id = start; id <= end; id++) {
+            jobs.push(
+              fetch(`https://pokeapi.co/api/v2/pokemon/${id}`)
+                .then(r => r.ok ? r.json() : null)
+                .then(d => {
+                  if (d && Array.isArray(d.types) && d.types.length) {
+                    baseCatalog[id - 1].types = d.types.map(t => t.type.name);
+                  }
+                }).catch(() => {})
+            );
+          }
+          await Promise.all(jobs);
+        }
+        renderGrid();
+      } catch {}
+    }
+
+    initFilterOptions();
+    renderActiveHuntBanner();
+    renderStatsAndProgress();
+    renderGrid();
+    hydrateCatalog();
+  </script>
+</body>
+</html>
